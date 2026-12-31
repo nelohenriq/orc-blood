@@ -126,6 +126,11 @@ test('a long name fits on a small key', () => {
   assert.ok(letters('autopilot', 28) < 8);
   assert.ok(letters('autopilot', 28) * 0.7 * 9 < 56);
 });
+test('six keys lie side by side above the pedals, also on a small phone', () => {
+  const a = layout(6, { left: 0, top: 0, width: 568, height: 320 });
+  assert.equal(a.keys.length, 6);
+  a.keys.forEach((k, i) => { assert.ok(k.x - k.r >= 0 && k.y + k.r < a.gas.y); if (i) assert.ok(a.keys[i - 1].x - k.x >= 2 * k.r); });
+});
 
 test('on a page: the panel opens and reads, the Controls button lies on no pedal, and a recording holds its marks', async () => {
   const g = game(({ swap }) => swap('game/game.blood', '"mouse": "none",', '"mouse": "none", "drive": [0], "telemetry": [{"name": "x", "page": "Square", "title": "Where it is", "unit": "m", "most": 3, "digits": 1, "source": "estimate"}],'));
