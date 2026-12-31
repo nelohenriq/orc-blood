@@ -24,6 +24,9 @@ priv const WINDOW: u64 = 40
 priv const SHORT: u64 = 16
 /// Pictures that are passed over after a change: they pay for the change itself.
 priv const SETTLE: u32 = 14
+/// So long after the start, in milliseconds, only a computer on which most pictures come late is judged slow. Models and shaders
+/// are still under way to the card then, and pictures wait in the queue behind them, however fast it is.
+priv const WARM_MS: f32 = 3000.0
 /// How long a step that was too much is left alone, in pictures: a minute, and each time longer, up to half an hour. After a
 /// stutter, which may have come from anything, twenty seconds.
 priv const REST: u32 = 3600
@@ -41,6 +44,8 @@ pub struct Pace {
     priv late: Vec<f32>
     priv works: Vec<f32>
     priv settle: u32
+    /// Milliseconds that are left of the start.
+    priv warm: f32
     /// The step it is on has just been taken and may be too much.
     priv trial: bool
     /// Windows in a row in which there was room.
@@ -60,7 +65,7 @@ pub struct Pace {
 pub fn pace(first: u32, steps: u32) -> Pace {
     let count = std.num.clamp(steps, 1, MOST_STEPS)
     Pace {
-        step: std.num.min(first, count - 1), steps: count, late: [], works: [], settle: SETTLE * 2, trial: false, good: 0, often: 0,
+        step: std.num.min(first, count - 1), steps: count, late: [], works: [], settle: SETTLE * 2, warm: WARM_MS, trial: false, good: 0, often: 0,
         ceiling: count - 1, rest: 0, patience: Vec.filled(count.to_u64(), REST), doubt: Vec.filled(count.to_u64(), DOUBT),
     }
 }
@@ -93,6 +98,7 @@ pub fn Pace.took(mut p: Pace, between: f32, work: f32) -> bool {
     // no answer yet, or no number
     if p.steps < 2 || !(between > 0.0 && between < 1500.0 && work > 0.0 && work < 100000.0) { return false }
     if p.rest > 0 { p.rest -= 1 ; if p.rest == 0 { p.ceiling = p.steps - 1 } }
+    p.warm = (p.warm - between).max(0.0)
     // a slow computer shows few pictures, and it is the one that shouldn't have to wait
     if p.settle > 0 { p.settle -= std.num.min(p.settle, (between / 30.0).clamp(1.0, 24.0).to_u32()) ; return false }
     p.late.push(between)
@@ -126,6 +132,8 @@ pub fn Pace.took(mut p: Pace, between: f32, work: f32) -> bool {
     p.late.clear()
     p.works.clear()
     let too_much = (late > LATE_MS && work > CARD_MS) || work > FULL_MS
+    // a try only comes after a calm while, so it counts even then
+    if p.warm > 0.0 && !p.trial && (late > LATE_MS || work > FULL_MS) { p.good = 0 ; return false }
 
     if p.trial {
         p.trial = false

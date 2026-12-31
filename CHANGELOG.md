@@ -14,6 +14,10 @@ For those who change the engine: whoever changes something that a game notices w
 - `.drive([RESTART])` in `about` is for games that are driven: on a phone the left thumb steers and two pedals lie under the right one, with all values between none and full in `point_x` and `point_y`.
 - `?stats` and `window.orcStats()` also tell how large the picture is drawn before it is spread over the screen (`sharp`).
 
+### Mended
+
+- A game with much to load no longer draws its first minutes coarser than the computer can: pictures that wait behind models and shaders in the first three seconds aren't taken for a slow graphics card any more. One on which most pictures come late is still helped at once.
+
 ## 0.9.0 (2026-12-31)
 
 ### Breaks
