@@ -126,10 +126,14 @@ test('a long name fits on a small key', () => {
   assert.ok(letters('autopilot', 28) < 8);
   assert.ok(letters('autopilot', 28) * 0.7 * 9 < 56);
 });
-test('six keys lie side by side above the pedals, also on a small phone', () => {
-  const a = layout(6, { left: 0, top: 0, width: 568, height: 320 });
-  assert.equal(a.keys.length, 6);
-  a.keys.forEach((k, i) => { assert.ok(k.x - k.r >= 0 && k.y + k.r < a.gas.y); if (i) assert.ok(a.keys[i - 1].x - k.x >= 2 * k.r); });
+test('six keys lie above the pedals, none on another or under the button in the middle, also on a small phone', () => {
+  for (const [width, height] of [[568, 320], [667, 375], [844, 390], [932, 430]]) {
+    const a = layout(6, { left: 0, top: 0, width, height });
+    a.keys.forEach((k, i) => {
+      assert.ok(k.x - k.r >= width / 2 + 46 && k.y + k.r < a.gas.y, `${width} ${i}`);
+      for (const o of a.keys.slice(0, i)) assert.ok(Math.hypot(o.x - k.x, o.y - k.y) >= 2 * k.r, `${width} ${i}`);
+    });
+  }
 });
 
 test('on a page: the panel opens and reads, the Controls button lies on no pedal, and a recording holds its marks', async () => {

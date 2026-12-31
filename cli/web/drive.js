@@ -7,11 +7,13 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 /** Where the pedals lie, how far a thumb slides for full steering, and the small keys along the upper edge. */
 export function layout(many, { left, top, width, height }) {
   const wide = Math.min(110, width * 0.15), high = Math.min(210, height * 0.55), foot = top + height - 12, right = left + width - 14;
+  // the page's own button lies in the middle of the upper edge: what has no room beside it goes into a second row
+  const row = Math.max(1, Math.floor((width / 2 - 64) / 68));
   return {
     reach: Math.min(110, width * 0.14),
     gas: { x: right - wide, y: foot - high, w: wide, h: high },
     brake: { x: right - 2 * wide - 14, y: foot - high, w: wide, h: high },
-    keys: Array.from({ length: many }, (_, i) => ({ x: right - 30 - i * 68, y: top + 34, r: 28 })),
+    keys: Array.from({ length: many }, (_, i) => ({ x: right - 30 - i % row * 68, y: top + 34 + Math.floor(i / row) * 62, r: 28 })),
     middle: left + width / 2,
   };
 }
