@@ -18,8 +18,8 @@ export function below(values, part) {
 }
 
 export class Recorder {
-  constructor(gauges = [], { kept = KEPT, longest = LONGEST } = {}) {
-    Object.assign(this, { gauges, kept, longest, frames: [], runs: [], marks: [], told: [], steps: 0, slowest: null, sharpened: [], full: null, exact: true });
+  constructor(gauges = [], { kept = KEPT, longest = LONGEST, saved = false } = {}) {
+    Object.assign(this, { gauges, kept, longest, frames: [], runs: [], marks: [], told: [], steps: 0, slowest: null, sharpened: [], full: null, saved, exact: !saved });      // a play begins without a save, and what lay in it is missing there
   }
   /** What a step gets. The numbers are rounded here, before the game hears of them, so that a play can say them. */
   input(i) {
@@ -67,7 +67,7 @@ export class Recorder {
     const play = this.runs.length ? writePlay(game, this.runs, { seed, level, scene, title, last }) : null;
     return JSON.stringify({
       orc: 'recording', version: 1, game: game.about.name, seed: String(seed), level, scene, card, size, ua, steps: this.steps,
-      exact: this.exact && !this.full, ...(this.full && { cut: this.full }), summary: this.summary(), slowest: this.slowest, sharpened: this.sharpened, marks: this.marks,
+      exact: this.exact && !this.full, ...(this.saved && { saved: true }), ...(this.full && { cut: this.full }), summary: this.summary(), slowest: this.slowest, sharpened: this.sharpened, marks: this.marks,
       fields: FIELDS, frames: this.frames, gauges: this.gauges.map((g) => g.name), told: this.told, play,
     });
   }

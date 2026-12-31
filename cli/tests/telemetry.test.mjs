@@ -54,6 +54,11 @@ test('it stays bounded, keeps the slowest picture, and says when the play is cut
   assert.match(rec.cut, /after step 50/);
   assert.equal(rec.frames.at(-1)[rec.fields.indexOf('card')], null, 'an unknown time is not a 0');
 });
+test('a recording of a game that began from a save says that a play of it ends elsewhere', () => {
+  const game = { about: { name: 'Game', actions: [] } }, of = (saved) => JSON.parse(new Recorder([], { saved }).file(game, { seed: 1n, level: 1 }));
+  assert.deepEqual([of(true).exact, of(true).saved], [false, true]);
+  assert.deepEqual([of(false).exact, of(false).saved], [true, undefined]);
+});
 test('pauses are not pictures, and other files are no recordings', () => {
   const r = new Recorder();
   r.frame({ between: 5000, work: 0, stepMs: 0, drawMs: 0, valid: false });

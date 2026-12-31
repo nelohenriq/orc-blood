@@ -76,7 +76,7 @@ ship.x 12.5
 
 It only reads: with the panel open or shut a game gives the same numbers. The recording is JSON, `{"orc": "recording", "version": 1, ..}`:
 
-- `play`: what was pressed from the first step on, as a written play. `exact` says whether `orc play` gets the same numbers from it. It doesn't after more than two hours, and then `cut` says since when, nor in a game that turns with the mouse.
+- `play`: what was pressed from the first step on, as a written play. `exact` says whether `orc play` gets the same numbers from it. It doesn't after more than two hours, and then `cut` says since when, nor in a game that turns with the mouse, nor after it began from a save: then `saved` is true, for a play begins without one.
 - `frames`: the pictures of the last five minutes, each a list in the order of `fields`. `card` is what the graphics card worked on it, and null while the panel is shut or when the browser doesn't tell; `high` is how many lines the picture was drawn with before it was spread over the screen.
 - `summary`, `slowest`, `sharpened` (each change of `high`), `marks`, and `told`: the values of `gauges`, ten times a second.
 

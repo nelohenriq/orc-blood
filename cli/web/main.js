@@ -628,7 +628,7 @@ function live(o, cover, again = false) {
     return stats.snapshot();
   };
   // What the game asked for with `telemetry`. It reads, and never changes anything.
-  const recorder = game.about.telemetry ? new Recorder(game.about.telemetry) : null;
+  const recorder = game.about.telemetry ? new Recorder(game.about.telemetry, { saved: !!keeper?.loaded }) : null;
   let cardMs = null;
   const panel = recorder ? new Panel(document, recorder, {
     scenes: game.about.scenes ?? [], scene: game.scene, mark: () => recorder.mark(),
