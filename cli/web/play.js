@@ -191,7 +191,7 @@ export class Player {
 /** How many steps a play has, if every `until` takes its whole time. */
 export const longest = (play) => play.orders.reduce((n, o) => n + (o.kind === 'expect' || o.kind === 'see' ? 0 : o.kind === 'tap' ? 2 : o.steps), 0);
 
-/** Steps that were taken, as a play that does the same. `inputs`: what each step got. */
+/** Steps that were taken, as a play that does the same. `inputs`: what each step got; `n` on one: so many steps in a row. */
 export function writePlay(game, inputs, { seed, level, scene = null, title, last }) {
   const lines = [`# ${title}`, `seed ${seed}`, `level ${Object.keys(LEVELS)[level]}`, ...(scene ? [`scene ${scene}`] : [])];
   const short = (x) => String(Number(x.toFixed(6)));
@@ -204,9 +204,9 @@ export function writePlay(game, inputs, { seed, level, scene = null, title, last
   };
   for (const i of inputs) {
     const same = run && !i.wheel && run.held === i.held && ['look', 'point'].every((k) => run[k][0] === i[k][0] && run[k][1] === i[k][1]);
-    if (same) { run.n += 1; continue; }
+    if (same) { run.n += i.n ?? 1; continue; }
     close();
-    run = { ...i, n: 1, moved: run ? run.point[0] !== i.point[0] || run.point[1] !== i.point[1] : false };
+    run = { ...i, n: i.n ?? 1, moved: run ? run.point[0] !== i.point[0] || run.point[1] !== i.point[1] : false };
   }
   close();
   return `${[...lines, ...last].join('\n')}\n`;

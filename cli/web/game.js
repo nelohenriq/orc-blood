@@ -150,7 +150,7 @@ export function readNumbers(text) {
 
 const inside = (path) => !path.startsWith('/') && !path.includes('\\') && !path.split('/').includes('..');
 
-/** What a game says of itself in orc_about: { name, mouse, actions, even?, touch?, thumbs?, modifiers?, font?, later?, saves?, link? }. */
+/** What a game says of itself in orc_about: { name, mouse, actions, even?, touch?, thumbs?, modifiers?, font?, later?, saves?, link?, drive?, telemetry? }. */
 export function readAbout(instance) {
   const text = instance.text('orc_about');
   let a;
@@ -177,6 +177,10 @@ export function readAbout(instance) {
   const { thumbs } = a;
   if (thumbs !== undefined && !(Array.isArray(thumbs) && thumbs.length <= 6 && new Set(thumbs).size === thumbs.length && thumbs.every((k) => Number.isInteger(k) && k >= 0 && k < a.actions.length))) throw new GameError(`the keys on a phone's screen are ${JSON.stringify(thumbs)}`, 'They are the numbers of actions the game has, each once and six at most: .thumbs([JUMP, FIRE]).');
   if (thumbs?.length === 0 && !a.actions.some((x) => standard(x) >= 12)) throw new GameError("the game asks for a stick and keys on a phone's screen, and there would be neither", 'Name actions in .thumbs([..]), or give the directions the arrows or WASD.');
+  const { drive, telemetry } = a;
+  if (drive !== undefined && !(Array.isArray(drive) && drive.length <= 5 && new Set(drive).size === drive.length && drive.every((k) => Number.isInteger(k) && k >= 0 && k < a.actions.length))) throw new GameError(`the keys beside the pedals are ${JSON.stringify(drive)}`, 'They are the numbers of actions the game has, each once and five at most: .drive([RESTART, VIEW]).');
+  if (drive && (a.mouse !== 'none' || a.touch || thumbs)) throw new GameError('the game is driven with two thumbs, and uses the mouse or other fingers, too', 'Take .mouse(..), .touch() and .thumbs(..) out of about beside .drive(..): it uses point_x and point_y for steering and pedals.');
+  if (telemetry !== undefined && !(Array.isArray(telemetry) && telemetry.length <= 64 && telemetry.every((g) => [g?.name, g?.page, g?.title, g?.unit].every((x) => typeof x === 'string') && ['rule', 'public', 'estimate', ''].includes(g.source) && Number.isFinite(g.most)))) throw new GameError('the telemetry in orc_about does not have the form of the contract', 'Give .telemetry([..]) a list of at most 64 kit.Gauge, or an empty one.');
   if (a.font !== undefined && (typeof a.font !== 'string' || !inside(a.font) || !/\.ttf$/i.test(a.font))) throw new GameError(`the game's letters come from the file ${JSON.stringify(a.font)}`, 'It has to be a .ttf, named from the folder assets/, with / between folders and without `..`: .font("letters.ttf").');
   if (a.saves !== undefined && !(typeof a.saves === 'string' && /^[a-z0-9-]{1,64}$/.test(a.saves))) throw new GameError(`the game's save is called ${JSON.stringify(a.saves)}`, 'Its name has 1 to 64 small letters, digits and -, and its version is 1 or more: .saves("three-moons", 1).');
   if (a.saves && !instance.has('orc_save')) throw new GameError('the game says that it saves, and does not export orc_save', 'Add orc_save and orc_load to game/web.blood. A new game has that file complete: compare with `orc new`.');

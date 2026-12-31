@@ -382,6 +382,21 @@ export class Host {
     device.queue.submit([encoder.finish()]);
     return drawn;
   }
+  /** The same as `run`, and tells `then` how many milliseconds the card took for it, once it knows. One at a time: false when it still
+   *  waits for the last one, or when the card can't tell, and then nothing was drawn. */
+  runWatched(stream, then) {
+    if (this.watching || !this.device.features.has('timestamp-query')) return false;
+    const { passes } = streamInfo(stream);
+    if (!passes || passes * 2 > 4096) return false;
+    const timer = this.ensureTimer(passes), drawn = this.run(stream, { timestamp: timer }), bytes = drawn.passes * 16;
+    this.watching = true;
+    timer.readBuffer.mapAsync(GPUMapMode.READ, 0, bytes).then(() => {
+      const sum = sumTimestamps(new BigUint64Array(timer.readBuffer.getMappedRange(0, bytes)).slice(), drawn.passes);
+      timer.readBuffer.unmap();
+      if (sum.valid) then(sum.ms);
+    }, () => { /* the card went away */ }).finally(() => { this.watching = false; });
+    return drawn;
+  }
   /** Runs one steady picture with GPU pass timestamp queries and returns validated total GPU milliseconds. */
   async runTimed(stream, opts = null) {
     const meta = streamInfo(stream);

@@ -57,6 +57,7 @@ export class Stats {
     this.draws = 0;
     this.instances = 0;
     this.triangles = 0;
+    this.sharp = null;
     this.lights = null;
     this.memory = { textureBytes: 0, screenBytes: 0, bufferBytes: 0, wasmBytes: 0, waitingBytes: 0, peakWaitingBytes: 0 };
     this.loadedCount = -1;
@@ -85,7 +86,7 @@ export class Stats {
     }
   }
   /** Updates live memory, optional lights, and cached loaded-model ranking (only when `loadedFiles` or `level` changes). */
-  updateMemory({ gpu = null, wasmBytes, waitingBytes, loadedFiles = null, lights, level } = {}) {
+  updateMemory({ gpu = null, wasmBytes, waitingBytes, loadedFiles = null, lights, sharp, level } = {}) {
     if (level !== undefined) this.level = level;
     if (gpu) {
       this.memory.textureBytes = gpu.textureBytes ?? 0;
@@ -95,6 +96,7 @@ export class Stats {
     }
     if (wasmBytes !== undefined) this.memory.wasmBytes = wasmBytes;
     if (waitingBytes !== undefined) this.memory.waitingBytes = waitingBytes;
+    if (sharp !== undefined) this.sharp = sharp ? { ...sharp } : null;
     if (lights !== undefined) this.lights = lights ? { ...lights } : null;
     if (Array.isArray(loadedFiles)) {
       const last = loadedFiles.length ? loadedFiles[loadedFiles.length - 1] : null;
@@ -129,6 +131,7 @@ export class Stats {
       draws: this.draws,
       instances: this.instances,
       triangles: this.triangles,
+      sharp: this.sharp ? { ...this.sharp } : null,
       lights: this.lights ? { ...this.lights } : null,
       memory: {
         textureBytes: this.memory.textureBytes,
@@ -158,6 +161,7 @@ export function formatStatsText(s, level = 1) {
     `cpu: step ${s.stepMs.toFixed(2)} ms  draw ${s.drawMs.toFixed(2)} ms`,
     `draw: ${s.passes} passes  ${s.draws} draws  ${s.triangles} tris`,
   ];
+  if (s.sharp) lines.push(`sharp: ${s.sharp.wide} x ${s.sharp.high}`);
   if (s.lights) lines.push(`lights: ${s.lights.selected}/${s.lights.total} (cap ${s.lights.cap}${s.lights.rejected ? `, ${s.lights.rejected} out` : ''})`);
   lines.push(`mem (MB): ${mb1(m.textureBytes)} tex  ${mb1(m.screenBytes)} screen  ${mb1(m.bufferBytes)} buf  ${mb1(m.wasmBytes)} wasm`);
   lines.push(`pending: ${mb1(m.waitingBytes)} MB  largest hand-over: ${mb1(m.peakWaitingBytes)} MB`);

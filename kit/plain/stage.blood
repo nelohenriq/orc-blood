@@ -349,6 +349,12 @@ fn Stage.stats_json<G: kit.Game>(s: Stage<G>) -> str {
     w.key("total") ; w.u64(s.painter.thing_count.total)
     w.key("seen") ; w.u64(s.painter.thing_count.seen)
     w.end_object()
+    // smaller than the screen when the painter saves work
+    w.key("picture")
+    w.begin_object()
+    w.key("wide") ; w.u64(s.painter.inner.0.to_u64())
+    w.key("high") ; w.u64(s.painter.inner.1.to_u64())
+    w.end_object()
     w.key("items")
     w.begin_array()
     let built = ["box", "ball", "cylinder", "plane"]

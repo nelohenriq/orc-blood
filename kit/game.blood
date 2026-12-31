@@ -63,7 +63,7 @@ pub enum Made {
 }
 pub fn Made.goes_on(m: Made) -> bool { match m { .Tone(t) => t.like.goes_on(), .File(_, loops) => loops, .Part(_, _, _) => true, .Recipe(r) => r.loops } }
 
-pub struct About { priv name: str, priv mouse: Mouse, priv even: bool = false, priv touch: bool = false, priv modifiers: bool = false, priv thumbs: Option<Vec<u32>> = .None, priv font: str, priv actions: Vec<(str, Vec<str>)>, priv models: Vec<str>, priv reflections: Vec<str> = [], priv skies: Vec<str> = [], priv laters: Vec<str> = [], priv sounds: Vec<(str, Made)>, priv tones: Vec<(Like, Tone)>, priv preloads: Vec<str>, priv channels: Vec<(str, Channel)> = [], priv saves: Option<str> = .None, priv version: u32 = 0, priv link: bool = false }
+pub struct About { priv name: str, priv mouse: Mouse, priv even: bool = false, priv touch: bool = false, priv modifiers: bool = false, priv thumbs: Option<Vec<u32>> = .None, priv drive: Option<Vec<u32>> = .None, priv gauges: Option<Vec<Gauge>> = .None, priv font: str, priv actions: Vec<(str, Vec<str>)>, priv models: Vec<str>, priv reflections: Vec<str> = [], priv skies: Vec<str> = [], priv laters: Vec<str> = [], priv sounds: Vec<(str, Made)>, priv tones: Vec<(Like, Tone)>, priv preloads: Vec<str>, priv channels: Vec<(str, Channel)> = [], priv saves: Option<str> = .None, priv version: u32 = 0, priv link: bool = false }
 
 pub fn about(name: str) -> About { About { name: name.clone(), mouse: .None, font: "", actions: [], models: [], sounds: [], tones: [], preloads: [], channels: [] } }
 pub fn About.mouse(move a: About, mouse: Mouse) -> About { a.mouse = mouse ; a }
@@ -76,6 +76,13 @@ pub fn About.touch(move a: About) -> About { a.touch = true ; a }
 /// A stick and keys on a phone's screen. The stick follows the directions of the pad. Give up to six actions
 /// a key with .thumbs([JUMP, FIRE]), the first the largest. With .mouse(.Look) another finger turns the view.
 pub fn About.thumbs(move a: About, actions: [u32]) -> About { a.thumbs = .Some([k for k in actions]) ; a }
+/// A game that is driven: on a phone the left thumb steers and two pedals lie under the right one. `point_x` is then the steering, -1 left
+/// to 1 right, and `point_y` the pedals, -1 full brake to 1 full gas, both with all that lies between. Keys stay actions: the game says how
+/// fast one that is held turns the wheel. Up to five actions get a small key on the screen: .drive([RESTART, VIEW]).
+pub fn About.drive(move a: About, actions: [u32]) -> About { a.drive = .Some([k for k in actions]) ; a }
+/// The page gets a button and the key F2 for a panel that shows how the engine does, F8 marks a moment, and all of it can be saved as a
+/// recording that `orc play` can do again. A `kit.Gauge` shows one of the game's own numbers beside it; the list may be empty.
+pub fn About.telemetry(move a: About, gauges: [Gauge]) -> About { a.gauges = .Some([g.clone() for g in gauges]) ; a }
 /// Let the page pass bound `ControlLeft`/`ControlRight` or `AltLeft`/`AltRight` keys (and bound keys held with them)
 /// to the game. Without it, the browser host ignores them so browser shortcuts stay intact. `ShiftLeft`/`ShiftRight`
 /// always work without this, `Meta*` stays OS-owned, and `Control*` with `KeyW`/`KeyT`/`KeyN` still risks closing tabs.
@@ -229,6 +236,28 @@ pub fn About.json_with_scenes(a: About, scenes: [str]) -> str {
         for k in list { w.i64(k.to_i64()) }
         w.end_array()
     }
+    if a.drive is .Some(list) {
+        w.key("drive")
+        w.begin_array()
+        for k in list { w.i64(k.to_i64()) }
+        w.end_array()
+    }
+    if a.gauges is .Some(list) {
+        w.key("telemetry")
+        w.begin_array()
+        for g in list {
+            w.begin_object()
+            w.key("name") ; w.str(g.name)
+            w.key("page") ; w.str(g.page)
+            w.key("title") ; w.str(g.title)
+            w.key("unit") ; w.str(g.unit)
+            w.key("most") ; w.f64(g.most.to_f64())
+            w.key("digits") ; w.u64(g.digits.to_u64())
+            w.key("source") ; w.str(match g.from { .Rule => "rule", .Public => "public", .Estimate => "estimate", .Nothing => "" })
+            w.end_object()
+        }
+        w.end_array()
+    }
     if !a.font.is_empty() { w.key("font") ; w.str(a.font) }
     if !a.laters.is_empty() { w.key("later") ; w.bool(true) }
     // a version that can't be is told by a name that can't be, and the host refuses it
@@ -242,6 +271,22 @@ pub fn About.json_with_scenes(a: About, scenes: [str]) -> str {
     }
     w.end_object()
     w.finish()
+}
+
+/// Where a value on the telemetry panel comes from: a rule of the sport, a figure that somebody published, or the game's own guess.
+@derive(Copy, Eq, Show)
+pub enum From { Nothing, Rule, Public, Estimate }
+/// One number of `numbers`, shown on the telemetry panel: `kit.Gauge { name: "pu.rpm", page: "Power unit", title: "Engine speed", unit: "rpm", most: 15000.0 }`.
+pub struct Gauge {
+    /// As in `n.number(..)`.
+    pub name: str
+    pub page: str = "Game"
+    pub title: str
+    pub unit: str = ""
+    /// The top of its graph; a higher value moves it.
+    pub most: f32 = 1.0
+    pub digits: u32 = 0
+    pub from: From = .Nothing
 }
 
 /// What the player does in one step.
