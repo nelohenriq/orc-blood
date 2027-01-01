@@ -46,6 +46,9 @@ struct Frame {
   // the game's own sky: how much of it, how turned, how bright, how much of its height a radian takes; then sixteen colours of its air, once
   // round the horizon (air.wgsl, painted_sky.wgsl)
   painted: array<vec4f, 17>,
+  // how far the eye goes while the picture is taken, 1 or 0 for none of it; then four places that go with it and how far round them (finish.wgsl)
+  blur: vec4f,
+  blur_keeps: array<vec4f, 4>,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
 

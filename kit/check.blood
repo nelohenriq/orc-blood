@@ -172,6 +172,7 @@ pub fn Picture.mend(mut p: Picture, last: Camera) -> str {
         complain(mut why, "The picture's `see` is at ${say(s.at)} and ${s.wide} metres wide. Give it a finite place and a width above zero.")
         p.see = .None
     }
+    if p.blur is .Some(b) && !(b.way.is_finite() && b.keeps.all { k => k.0.is_finite() && whole(k.1) }) { complain(mut why, "The picture's `blur` has a way or a place that is no number. $WHY") ; p.blur = .None }
     if p.wet is .Some(w) && !(whole(w.level) && whole(w.much)) { complain(mut why, "The picture's `wet` floor lies at ${w.level} and is ${w.much} wet. $WHY") ; p.wet = .None }
     if p.beams is .Some(b) && !(whole(b.much) && whole(b.reach)) { complain(mut why, "The picture's `beams` are ${b.much} thick and reach ${b.reach} m. $WHY") ; p.beams = .None }
     if p.reflect is .Some(r) && !(whole(r.mix) && whole(r.bright) && whole(r.yaw)) { complain(mut why, "The picture's `reflect` mixes by ${r.mix}, is ${r.bright} bright and turned by ${r.yaw}. $WHY") ; p.reflect = .None }

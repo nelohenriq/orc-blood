@@ -317,6 +317,7 @@ fn light_at(p: Point) -> vec4f {
   let pixel = length(size_of_pixel);
   let near = 1.0 - clamp(pixel * 40.0, 0.0, 1.0);
   let fine = 1.0 - clamp(pixel * 90.0, 0.0, 1.0);
+  reaches = sqrt(length(across) * length(down));
   var made = Made(vec3f(1.0), vec4f(0.0), 0.0, 1.0, 0.0, 1.0);
   // painted light: matt things without relief, and without the grain that nothing but plain paint and single leaves have
   let matt = frame.eye.w > 0.5 && p.surface.x > 0.5 && p.surface.y >= 0.0 && p.surface.y < 0.5;

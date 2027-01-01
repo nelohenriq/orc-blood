@@ -110,6 +110,11 @@ fn leaves(p: vec3f, side: vec3f) -> vec3f {
   return best;
 }
 
+// How far a pixel reaches here, metres: between its long and its short side. Set before made_of.
+var<private> reaches: f32;
+// How much of a pattern with so many spots on a metre can still be seen: one that is finer than the pixels would only flicker.
+fn shows(many: f32) -> f32 { return 1.0 - smoothstep(0.3, 0.9, reaches * many); }
+
 // `side`: its own normal. `long`: which of its own axes the grain of wood runs along. `below`: metres below its upper edge.
 // `near`: 1 near, 0 where a few centimetres are a pixel; `fine`: the same for a centimetre. `many`: false on the low level,
 // which leaves out the finest layers.
@@ -349,35 +354,39 @@ fn made_of(kind: u32, at: vec3f, side: vec3f, long: vec3f, below: f32, near: f32
     }
     case ASPHALT: {
       let wide = cloudy(at * 0.23 + 41.0);
-      let patch_ = cloudy(at * 0.71 + 11.0);
-      // stones of a centimetre, pale where wheels have rubbed the tar off them; further away only their mean is left
-      var stone = vec3f(0.5, 0.0, 0.5);
-      if (near > 0.0) { stone = pieces(at * 74.0); }
-      let top = (1.0 - smoothstep(0.22, 0.52, stone.x)) * near;
-      let pale = smoothstep(0.45, 1.0, stone.z) * top;
-      m.tint = vec3f(0.86 + (wide - 0.5) * 0.30 + (patch_ - 0.5) * 0.26 + (middle - 0.5) * 0.10 + 0.14);
-      m.tint *= mix(1.0, 0.72 + 0.42 * top + 0.75 * pale, near) * (1.0 + (small - 0.5) * 0.16);
+      let patch_ = cloudy(at * 0.9 + 11.0);
+      // stones of a centimetre, pale where wheels have rubbed the tar off them, and coarser grain that still shows further away
+      let close = shows(74.0);
+      var stone = vec3f(0.37, 0.0, 0.5);
+      if (many && close > 0.0) { stone = mix(stone, pieces(at * 74.0), close); }
+      let top = 1.0 - smoothstep(0.22, 0.52, stone.x);
+      let pale = smoothstep(0.55, 1.0, stone.z) * top;
+      let grain = mix(0.5, cloudy(at * 31.0), shows(31.0)) - 0.5;
+      let coarse = mix(0.5, cloudy(at * 13.0 + 3.0), shows(13.0)) - 0.5;
+      m.tint = vec3f(1.0 + (wide - 0.5) * 0.16 + (patch_ - 0.5) * 0.14 + (middle - 0.5) * 0.14 * shows(6.3) + coarse * 0.34 + grain * 0.50);
+      m.tint *= 0.86 + 0.28 * top + 0.9 * pale;
       // tar that came up in the heat is smoother
-      let fat = smoothstep(0.56, 0.74, wide * 0.5 + patch_ * 0.5);
-      m.rough = (small - 0.5) * 0.10 - 0.10 * fat - 0.08 * pale;
-      m.high = top * 0.0035 + (small - 0.5) * 0.0015;
-      m.open = 1.0 - 0.25 * (1.0 - top) * near;
+      m.rough = grain * 0.14 - 0.08 * smoothstep(0.56, 0.74, patch_) - 0.08 * pale;
+      m.high = top * 0.0035 * close + grain * 0.002;
+      m.open = 1.0 - 0.3 * (0.5 - min(top, 0.5)) * close;
     }
     case TURF: {
-      // large soft spots first: they are all that is left from far away, and nothing in them comes again
+      // large soft spots are all that is left from far away, and nothing in them comes again
       let wide = cloudy(at * 0.13 + 7.0);
       let patch_ = cloudy(at * 0.47 + 23.0);
-      let blades = mix(0.5, cloudy(vec3f(at.x * 96.0, at.y * 20.0, at.z * 96.0)), near);
-      let tufts = mix(0.5, cloudy(vec3f(at.x * 23.0, 3.0, at.z * 23.0) + (small - 0.5) * 0.8), near);
-      let dry = smoothstep(0.50, 0.78, wide * 0.40 + patch_ * 0.35 + middle * 0.25);
-      let tip = saturate(blades * 1.3 - 0.15);
-      m.tint = vec3f(0.74 + 0.52 * tip + (tufts - 0.5) * 0.5 + (patch_ - 0.5) * 0.34 + (big - 0.5) * 0.22);
-      m.tint *= mix(vec3f(0.92, 1.0, 0.86), vec3f(1.42, 1.14, 0.82), dry * 0.85);
-      // single stalks gone to straw
-      m.tint *= 1.0 + 0.5 * smoothstep(0.93, 0.98, grit) * fine;
+      let clump = mix(0.5, middle, shows(6.3)) - 0.5;
+      let tuft = mix(0.5, cloudy(vec3f(at.x * 15.0, 3.0, at.z * 15.0)), shows(15.0)) - 0.5;
+      let blade = mix(0.5, cloudy(vec3f(at.x * 41.0, at.y * 9.0, at.z * 41.0) + tuft * 2.0), shows(41.0)) - 0.5;
+      var fine_ = 0.0;
+      if (many && shows(120.0) > 0.0) { fine_ = (cloudy(vec3f(at.x * 120.0, at.y * 20.0, at.z * 120.0)) - 0.5) * shows(120.0); }
+      let dry = smoothstep(0.46, 0.76, wide * 0.40 + patch_ * 0.30 + big * 0.30);
+      let tall = tuft * 0.8 + blade * 1.1 + fine_ * 0.9;
+      m.tint = vec3f(max(0.94 + tall * 0.95 + clump * 0.45 + (patch_ - 0.5) * 0.26 + (big - 0.5) * 0.30, 0.16));
+      // the tips are paler and yellower than what lies in their shade
+      m.tint *= mix(vec3f(0.90, 1.0, 0.92), vec3f(1.42, 1.13, 0.86), saturate(dry * 0.8 + tall * 0.5));
       m.rough = 0.25;
-      m.high = (tip * 0.014 + tufts * 0.012) * near;
-      m.open = mix(0.86, 0.55 + 0.45 * tip, near);
+      m.high = tall * 0.016;
+      m.open = saturate(0.88 + tall * 0.5);
     }
     case LEAF: {
       m.tint = vec3f(0.86 + 0.28 * middle);

@@ -54,7 +54,7 @@ test "the frame is as long as the shaders have it" {
         if c.code == 3 && c.words[0] == FRAME {
             found = true
             let last = c.words.len()
-            assert std.f32.from_bits(c.words[last - 88]) == 0.25 && std.f32.from_bits(c.words[last - 87]) == 12.0 && std.f32.from_bits(c.words[last - 86]) == 20.0
+            assert std.f32.from_bits(c.words[last - 108]) == 0.25 && std.f32.from_bits(c.words[last - 107]) == 12.0 && std.f32.from_bits(c.words[last - 106]) == 20.0
             assert (last - 3) * 4 == FRAME_BYTES && c.words[last - 1] == 0
         }
     }

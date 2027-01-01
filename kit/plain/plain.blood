@@ -93,7 +93,7 @@ fn open_form() -> str {
         .replace("// opening test", "if (p.sight.w > 0.0 && opens_here(p.sight.xyz, p.at.xy)) { discard; }")
 }
 
-priv const FRAME_BYTES: u64 = 1664
+priv const FRAME_BYTES: u64 = 1744
 /// Lamps in the frame.
 priv const LAMPS: u64 = 16
 priv const THING_BYTES: u32 = 80
@@ -271,7 +271,7 @@ fn Painter.prepare(mut p: Painter, own: [kit.Mesh]) {
     p.out.pipeline(PIPELINES + BRIGHT, render.Pipeline { shader: SHADERS + BRIGHT, layouts: [ONE_LAYOUT], targets: [.Rgba16Float], cull: 0 })
     p.out.pipeline(PIPELINES + SHRINK, render.Pipeline { shader: SHADERS + SHRINK, layouts: [ONE_LAYOUT], targets: [.Rgba16Float], cull: 0 })
     p.out.pipeline(PIPELINES + GROW, render.Pipeline { shader: SHADERS + GROW, layouts: [ONE_LAYOUT], targets: [.Rgba16Float], cull: 0, blend: 2 })
-    p.out.pipeline(PIPELINES + FINISH, render.Pipeline { shader: SHADERS + FINISH, layouts: [FRAME_LAYOUT, FINISH_LAYOUT], targets: [.Rgba8], cull: 0 })
+    p.out.pipeline(PIPELINES + FINISH, render.Pipeline { shader: SHADERS + FINISH, layouts: [FRAME_LAYOUT, FINISH_LAYOUT, DEPTH_LAYOUT], targets: [.Rgba8], cull: 0 })
     p.out.pipeline(PIPELINES + EDGES, render.Pipeline { shader: SHADERS + EDGES, layouts: [FRAME_LAYOUT, ONE_LAYOUT], targets: [.Screen], cull: 0 })
     let sides = if level == 0 { 16u32 } else if level == 1 { 32 } else { 48 }
     for m in [kit.box_mesh(), kit.ball_mesh(sides), kit.cylinder_mesh(sides), kit.plane_mesh()] { let _ = p.shape(m) }
@@ -662,6 +662,7 @@ fn Painter.paint_with<O: Others>(mut p: Painter, mut others: O, picture: kit.Pic
     let _ = put(mut frame, drift_of(picture)[0..4])
     let sky = p.painted_group(picture)
     let _ = put(mut frame, p.painted_floats(picture, sky))
+    let _ = put(mut frame, if p.level == 0 { blur_floats(kit.Picture.new()) } else { blur_floats(picture) })
     p.wants_pictured(picture.pictured)
     if picture.pictured { for t in picture.things { if look_of(t) == t.stuff.code() { p.needs(t.stuff) } } }
 
@@ -860,6 +861,7 @@ fn Painter.paint_with<O: Others>(mut p: Painter, mut others: O, picture: kit.Pic
     p.out.use_pipeline(PIPELINES + FINISH)
     p.out.use_group(0, FRAME_GROUP)
     p.out.use_group(1, FINISH_GROUP)
+    p.out.use_group(2, DEPTH_GROUP)
     p.out.draw(3, 1, 0, 0)
     p.out.end_pass()
     p.over(EDGES, 0, 0, COLORS_GROUP, black)
@@ -1153,6 +1155,19 @@ fn wind_reach(w: kit.Wind, sway: f32) -> f32 {
     leans + leans * leans * 0.5 / 0.3 + sway * swing * 0.96 + 0.044 * (0.12 + 0.88 * blow)
 }
 
+/// How far the eye goes, and the four places that go with it, in metres from the eye.
+fn blur_floats(p: kit.Picture) -> Vec<f32> {
+    let out: Vec<f32> = Vec.filled(20, 0.0f32)
+    if p.blur is .Some(b) && b.way.is_finite() && b.way.length() > 0.0 {
+        out[0] = b.way.x ; out[1] = b.way.y ; out[2] = b.way.z ; out[3] = 1.0
+        for k in 0..std.num.min(b.keeps.len(), 4) {
+            let at = b.keeps[k].0.minus(p.camera.at)
+            if !(at.is_finite() && b.keeps[k].1.is_finite()) { continue }
+            out[k * 4 + 4] = at.x ; out[k * 4 + 5] = at.y ; out[k * 4 + 6] = at.z ; out[k * 4 + 7] = b.keeps[k].1.max(0.0)
+        }
+    }
+    out
+}
 /// In the same metres from the eye as the things. Nothing opens for a point behind it.
 fn opening(p: kit.Picture) -> [f32; 4] {
     if p.see is .Some(s) {

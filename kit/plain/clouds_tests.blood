@@ -12,8 +12,8 @@ test "clouds write five numbers, and without them or without a sun these are zer
     q.time = 12.0
     let none = frame_of(q)
     assert none.len() * 4 == FRAME_BYTES
-    // the painted sky's numbers come after them
-    let last = none.len() - 68
+    // the painted sky's numbers and those of the blur come after them
+    let last = none.len() - 88
     for k in last - 4..last { assert none[k] == 0.0 }
     q.cloud_shade = .Some(kit.CloudShade { much: 0.5, large: 40.0, dark: 0.6 })
     let some = frame_of(q)
@@ -29,4 +29,19 @@ test "clouds write five numbers, and without them or without a sun these are zer
 test "everything that the sun lights asks the clouds, once" {
     for text in [THING_WGSL, SEA_WGSL, SPRITE_WGSL, BEAMS_WGSL, CROWD_LIGHT_WGSL] { assert text.contains("cloud_shade(") }
     assert AIR_WGSL.contains("if (frame.drift.w <= 0.0) { return 1.0; }") && AIR_WGSL.contains("air_color(normalize(place)) * clouded")
+}
+test "a blur writes how far the eye goes and what goes with it" {
+    let q = a_picture()
+    let none = frame_of(q)
+    for k in none.len() - 20..none.len() { assert none[k] == 0.0 }
+    q.camera = kit.camera(kit.vec3(1.0, 2.0, 3.0), kit.vec3(1.0, 2.0, -5.0), 50.0)
+    q.blur = .Some(kit.Blur { way: kit.vec3(0.0, 0.0, -0.8), keeps: [(kit.vec3(1.0, 2.5, -3.0), 3.5)] })
+    let some = frame_of(q)
+    let at = some.len() - 20
+    assert some[at + 2] == -0.8 && some[at + 3] == 1.0
+    assert some[at + 4] == 0.0 && some[at + 5] == 0.5 && some[at + 6] == -6.0 && some[at + 7] == 3.5 && some[at + 11] == 0.0
+    // a way that is no number is left out and told
+    q.blur = .Some(kit.Blur { way: kit.vec3(0.0, 1.0 / 0.0, 0.0) })
+    let last = q.camera
+    assert q.mend(last).contains("blur") && q.blur is .None
 }

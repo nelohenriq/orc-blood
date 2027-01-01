@@ -14,6 +14,7 @@ For those who change the engine: whoever changes something that a game notices w
 - `.drive([RESTART])` in `about` is for games that are driven: on a phone the left thumb steers and two pedals lie under the right one, with all values between none and full in `point_x` and `point_y`. Up to six actions get a small key beside them.
 - `?stats` and `window.orcStats()` also tell how large the picture is drawn before it is spread over the screen (`sharp`).
 - `.Asphalt` and `.Turf` for what a thing is made of: small stones in tar with the patches of many summers, and mown grass that shows no pattern from far away. A model says it by the names of its materials (`asphalt`, `tarmac`, `turf`, `lawn`).
+- `p.blur = .Some(kit.Blur { way: velocity.times(0.01), keeps: [(car, 3.5)] })` draws out what rushes past the eye, as a camera's picture does, while up to four things that go along stay sharp.
 
 ### Mended
 

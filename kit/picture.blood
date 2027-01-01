@@ -243,6 +243,16 @@ pub struct WorldBar {
     pub color: Color = Color { r: 224, g: 64, b: 64 }
 }
 
+/// What is fast is drawn out a little, as a camera's picture is: what stands still goes past the eye by `way` while the shutter is open, and
+/// what goes along with the eye stays sharp. `p.blur = .Some(kit.Blur { way: velocity.times(0.01), keeps: [(car, 3.5)] })`.
+/// Nothing of it on the low level. Leave it out when `p.calm`.
+pub struct Blur {
+    /// Metres that the eye moves while the picture is taken: its speed times about a hundredth of a second.
+    pub way: Vec3
+    /// What moves as the eye does: a place in the world and how far round it, metres. The first four count.
+    pub keeps: Vec<(Vec3, f32)> = []
+}
+
 /// Keep a place in sight through things marked with opens.
 @derive(Copy, Eq, Show)
 pub struct See {
@@ -254,6 +264,7 @@ pub struct See {
 
 pub struct Picture {
     pub see: Option<See> = .None
+    pub blur: Option<Blur> = .None
     pub camera: Camera = Camera { at: Vec3 { x: 0.0, y: 5.0, z: 10.0 } }
     /// How far the screen is from the last step but one (0) to the last (1). 1 in every tool.
     pub between: f32 = 1.0
