@@ -24,10 +24,10 @@ pub enum Shape {
 /// big one. `color` stays its colour: a grey `Stone`, a brown `Wood`. `Plain` is paint. A `match` over it should have a line
 /// `_ => ..`: later versions bring more names.
 @derive(Copy, Eq, Show)
-pub enum Stuff { Plain, Stone, Brick, Tile, Wood, Metal, Rust, Sand, Earth, Grass, Snow, Cloth, Limestone, Leaves }
+pub enum Stuff { Plain, Stone, Brick, Tile, Wood, Metal, Rust, Sand, Earth, Grass, Snow, Cloth, Limestone, Leaves, Asphalt, Turf }
 /// Its number for a shader.
 pub fn Stuff.code(s: Stuff) -> u32 {
-    match s { .Plain => 0, .Stone => 1, .Brick => 2, .Tile => 3, .Wood => 4, .Metal => 5, .Rust => 6, .Sand => 7, .Earth => 8, .Grass => 9, .Snow => 10, .Cloth => 11, .Limestone => 12, .Leaves => 13 }
+    match s { .Plain => 0, .Stone => 1, .Brick => 2, .Tile => 3, .Wood => 4, .Metal => 5, .Rust => 6, .Sand => 7, .Earth => 8, .Grass => 9, .Snow => 10, .Cloth => 11, .Limestone => 12, .Leaves => 13, .Asphalt => 16, .Turf => 17 }
 }
 /// By a name that somebody gave a material, such as `oak_wood.002`. `Plain` if nothing in it tells.
 pub fn Stuff.from_name(name: str) -> Stuff {
@@ -38,6 +38,7 @@ pub fn Stuff.from_name(name: str) -> Stuff {
         ("rust", Stuff.Rust), ("brick", Stuff.Brick), ("tile", Stuff.Tile), ("wood", Stuff.Wood), ("plank", Stuff.Wood), ("bark", Stuff.Wood), ("timber", Stuff.Wood),
         ("limestone", Stuff.Limestone), ("sandstone", Stuff.Limestone), ("stone", Stuff.Stone), ("rock", Stuff.Stone), ("marble", Stuff.Stone), ("concrete", Stuff.Stone), ("metal", Stuff.Metal), ("steel", Stuff.Metal), ("iron", Stuff.Metal), ("brass", Stuff.Metal), ("copper", Stuff.Metal),
         ("sand", Stuff.Sand), ("earth", Stuff.Earth), ("soil", Stuff.Earth), ("dirt", Stuff.Earth), ("grass", Stuff.Grass), ("moss", Stuff.Grass), ("snow", Stuff.Snow), ("cloth", Stuff.Cloth), ("fabric", Stuff.Cloth), ("linen", Stuff.Cloth),
+        ("asphalt", Stuff.Asphalt), ("tarmac", Stuff.Asphalt), ("turf", Stuff.Turf), ("lawn", Stuff.Turf),
         // a single leaf is smooth, only many together are this
         ("leaves", Stuff.Leaves), ("foliage", Stuff.Leaves), ("hedge", Stuff.Leaves), ("shrub", Stuff.Leaves),
     ] { if low.contains(word) { return stuff } }

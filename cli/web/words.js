@@ -38,6 +38,9 @@ export const kindOf = ({ h, colour }) => {
   return h <= 3 ? 'strip' : h >= 5 && r * 0.3 + g * 0.59 + b * 0.11 < 90 ? 'panel' : 'box';
 };
 
+/** Dark letters stand on something pale: the shadow that lifts pale ones off a bright picture would only smear them. */
+export const isInk = (colour) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16)); return 0.3 * r + 0.59 * g + 0.11 * b < 80; };
+
 /** Shows them in `place`. Nothing changes on the page while the words stay the same, and DOM elements are reused across pictures. */
 export class Words {
   constructor(place, { url = (f) => `assets/${f}`, note = () => {} } = {}) {
@@ -204,7 +207,7 @@ export class Words {
           whiteSpace: this.scale > 1 ? 'pre-wrap' : '',
           overflowWrap: this.scale > 1 ? 'anywhere' : '',
         });
-        e.className = w.size >= 7 ? 'text title' : 'text';
+        e.className = (w.size >= 7 ? 'text title' : 'text') + (!this.contrast && isInk(w.colour) ? ' ink' : '');
         if (e.textContent !== w.says) e.textContent = w.says;
       }
       nodes.push(e);

@@ -12,7 +12,7 @@ import { opusHead, webm } from '../lib/webm.mjs';
 import { Game, keyHints, pointed, readAbout, readNumbers } from '../web/game.js';
 import { Player, longest, readPlay, steps, writePlay } from '../web/play.js';
 import { SoundLog, clipSoundEvents } from '../web/sound.js';
-import { readWords } from '../web/words.js';
+import { isInk, readWords } from '../web/words.js';
 
 /** A game in JavaScript: x goes right while `right` is held, and it has won at 5. */
 class Fake {
@@ -322,4 +322,8 @@ test('settings from the store cannot bind shortcuts or name actions the game lac
   assert.deepEqual([...own.pads], [['go', 0]]);
   assert.ok(own.contrast && own.scale === 1.25 && own.reduce === null);
   assert.deepEqual(['true', 'false', '1', '"true"'].map((v) => bindings(actions, `{"reduce":${v}}`).reduce), [true, false, null, null]);
+});
+
+test('dark letters are known from pale ones', () => {
+  assert.deepEqual(['#0B0E13FF', '#38424CFF', '#FFFFFFFF', '#00D7B9FF', '#FF4A3AFF'].map(isInk), [true, true, false, false, false]);
 });

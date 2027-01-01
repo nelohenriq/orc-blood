@@ -1699,6 +1699,11 @@ const LEAF = 14u;
 // pale stone that has stood outside for a few hundred years
 const OLD_STONE = 15u;
 
+// a road: small stones in tar, and the patches of many summers
+const ASPHALT = 16u;
+// grass that is mown, and seen from further away than a garden's
+const TURF = 17u;
+
 struct Made {
   // times the thing's own colour, and a colour that covers so much of it (w)
   tint: vec3f,
@@ -1996,6 +2001,38 @@ fn made_of(kind: u32, at: vec3f, side: vec3f, long: vec3f, below: f32, near: f32
       m.rough = 0.22 + (small - 0.5) * 0.16 + 0.1 * grime;
       m.high = (cloud_ - 0.5) * 0.020 + (chip.z - 0.5) * 0.007 * near + (small - 0.5) * 0.0055 + (grit - 0.5) * 0.0008 - crack * 0.009 - pit * 0.0045 + lichen * 0.0014 + damp * (0.004 + 0.006 * small);
       m.open = (1.0 - 0.5 * crack) * (1.0 - 0.35 * pit);
+    }
+    case ASPHALT: {
+      let wide = cloudy(at * 0.23 + 41.0);
+      let patch_ = cloudy(at * 0.71 + 11.0);
+      // stones of a centimetre, pale where wheels have rubbed the tar off them; further away only their mean is left
+      var stone = vec3f(0.5, 0.0, 0.5);
+      if (near > 0.0) { stone = pieces(at * 74.0); }
+      let top = (1.0 - smoothstep(0.22, 0.52, stone.x)) * near;
+      let pale = smoothstep(0.45, 1.0, stone.z) * top;
+      m.tint = vec3f(0.86 + (wide - 0.5) * 0.30 + (patch_ - 0.5) * 0.26 + (middle - 0.5) * 0.10 + 0.14);
+      m.tint *= mix(1.0, 0.72 + 0.42 * top + 0.75 * pale, near) * (1.0 + (small - 0.5) * 0.16);
+      // tar that came up in the heat is smoother
+      let fat = smoothstep(0.56, 0.74, wide * 0.5 + patch_ * 0.5);
+      m.rough = (small - 0.5) * 0.10 - 0.10 * fat - 0.08 * pale;
+      m.high = top * 0.0035 + (small - 0.5) * 0.0015;
+      m.open = 1.0 - 0.25 * (1.0 - top) * near;
+    }
+    case TURF: {
+      // large soft spots first: they are all that is left from far away, and nothing in them comes again
+      let wide = cloudy(at * 0.13 + 7.0);
+      let patch_ = cloudy(at * 0.47 + 23.0);
+      let blades = mix(0.5, cloudy(vec3f(at.x * 96.0, at.y * 20.0, at.z * 96.0)), near);
+      let tufts = mix(0.5, cloudy(vec3f(at.x * 23.0, 3.0, at.z * 23.0) + (small - 0.5) * 0.8), near);
+      let dry = smoothstep(0.50, 0.78, wide * 0.40 + patch_ * 0.35 + middle * 0.25);
+      let tip = saturate(blades * 1.3 - 0.15);
+      m.tint = vec3f(0.74 + 0.52 * tip + (tufts - 0.5) * 0.5 + (patch_ - 0.5) * 0.34 + (big - 0.5) * 0.22);
+      m.tint *= mix(vec3f(0.92, 1.0, 0.86), vec3f(1.42, 1.14, 0.82), dry * 0.85);
+      // single stalks gone to straw
+      m.tint *= 1.0 + 0.5 * smoothstep(0.93, 0.98, grit) * fine;
+      m.rough = 0.25;
+      m.high = (tip * 0.014 + tufts * 0.012) * near;
+      m.open = mix(0.86, 0.55 + 0.45 * tip, near);
     }
     case LEAF: {
       m.tint = vec3f(0.86 + 0.28 * middle);
@@ -2387,7 +2424,7 @@ fn light_at(p: Point) -> vec4f {
   let by_y = clamp(dpdy(made.high), -most, most) * much;
   // every blade of grass would throw its own dark edge in the low light of a lantern
   // `n` leans already where a picture has said how
-  let even = vec4f(select(n, normalize(p.normal), painted_on), select(0.3, 1.4, kind == GRASS));
+  let even = vec4f(select(n, normalize(p.normal), painted_on), select(0.3, 1.4, kind == GRASS || kind == TURF));
   if (is_laid) { n = normalize(n + p.side_x * lean.x + p.side_y * lean.y + p.side_z * lean.z); }
   else if (!painted_on && frame.right.w > 0.0 && !matt) { n = bumped(n, across, down, by_x, by_y); }
 

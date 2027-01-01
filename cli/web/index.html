@@ -21,6 +21,7 @@
   #words { pointer-events: none; overflow: hidden; }
   #words > * { position: absolute; box-sizing: border-box; }
   #words > .text { white-space: pre; line-height: 1; font-family: Own, Letters, system-ui, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.015em; text-shadow: 0 0.05em 0.1em #000a, 0 0 0.45em #0006; }      /* small letters read on bright ground too */
+  #words > .ink { text-shadow: none; }
   #words > .title { letter-spacing: -0.005em; }
   /* A box that other things lie on: a fine edge that catches light from above, depth below, and what is behind it out of focus. */
   #words > .panel { background-image: linear-gradient(#ffffff1c, #ffffff05 45%, #00000014); box-shadow: inset 0 0 0 calc(var(--unit) * 0.16) #ffffff1f, inset 0 calc(var(--unit) * 0.22) 0 #ffffff24, 0 calc(var(--unit) * 0.8) calc(var(--unit) * 2.6) #00000059; backdrop-filter: blur(calc(var(--unit) * 1.3)) saturate(1.25); }
@@ -40,7 +41,7 @@
   #controls, #settings button, #stop button { font: inherit; color: #fff; background: #293041; border: 1px solid #687188; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
   #controls { position: fixed; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); background: #090c14bd; font-size: 13px; opacity: .65; }
   body:has(#thumbs:not([hidden])) #controls { top: calc(18vmin + env(safe-area-inset-top, 0px)); bottom: auto; }
-  body:has(#drive:not([hidden])) #controls { right: auto; left: 50%; transform: translateX(-50%); }
+  body:has(#drive:not([hidden])) #controls { right: auto; bottom: auto; left: 50%; top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(calc(-50% - 92px)); }      /* beside the Telemetry button: the lower edge is the game's */
   #controls:hover, #controls:focus-visible { opacity: 1; }
   #controls:focus-visible, #settings button:focus-visible, #stop button:focus-visible { outline: 3px solid #ffdc84; outline-offset: 2px; }
   #settings { color: #f5f6fb; background: #151a25; border: 1px solid #646e84; border-radius: 14px; padding: 24px; width: min(32rem, 80vw); max-height: 78vh; }
