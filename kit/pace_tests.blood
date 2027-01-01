@@ -307,3 +307,17 @@ test "what was shown about a step isn't forgotten for a doubt" {
     }
     assert tries >= 1 && tries <= 2
 }
+/// As a laptop at the start of a race game: the card is still busy with models and shaders that were handed over at once, so
+/// each picture waits a tenth of a second in the queue, though nearly all of them are shown in time.
+test "a queue left over from the start isn't taken for a slow card" {
+    let p = pace(2, 7)
+    for i in 0..125u64 { let _ = p.took(if i % 8 == 7 { 33.3 } else { 16.667 }, 95.0) }
+    for _ in 0..600u64 { let _ = p.took(16.667, 12.0) }
+    assert p.step >= 2
+    // the same later on is a card that stands just beyond what it can do
+    let q = pace(2, 7)
+    for _ in 0..200u64 { let _ = q.took(16.667, 13.5) }
+    let was = q.step
+    for i in 0..200u64 { let _ = q.took(if i % 8 == 7 { 33.3 } else { 16.667 }, 30.0) }
+    assert q.step < was
+}

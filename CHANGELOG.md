@@ -8,6 +8,16 @@ For those who change the engine: whoever changes something that a game notices w
 
 ## Unreleased
 
+### New
+
+- `.telemetry([..])` in `about` gives the page a panel, by its button or F2: how long pictures, steps and the graphics card take, how sharp the picture is, and the game's own numbers as `kit.Gauge`. F8 marks a moment, a list starts the game in one of its scenes, and "Save recording" keeps it all, with a play that does the same again (`engine/cli/CONTRACT.md`, "Telemetry").
+- `.drive([RESTART])` in `about` is for games that are driven: on a phone the left thumb steers and two pedals lie under the right one, with all values between none and full in `point_x` and `point_y`. Up to six actions get a small key beside them.
+- `?stats` and `window.orcStats()` also tell how large the picture is drawn before it is spread over the screen (`sharp`).
+
+### Mended
+
+- A game with much to load no longer draws its first minutes coarser than the computer can: pictures that wait behind models and shaders in the first three seconds aren't taken for a slow graphics card any more. One on which most pictures come late is still helped at once.
+
 ## 0.9.0 (2026-12-31)
 
 ### Breaks

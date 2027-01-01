@@ -872,6 +872,7 @@ test "draw_stats writes the last picture's things, light counts and drawn items 
     let text = if (try std.text.from_utf8_slice(buf[0..n.to_u64()])) is .Ok(t) { t } else { "" }
     assert text.contains("\"lights\":{\"selected\":4,\"total\":5,\"rejected\":1,\"prioritySelected\":1,\"priorityRejected\":0,\"cap\":4}")
     assert text.contains("\"things\":{\"total\":5,\"seen\":5}")
+    assert text.contains("\"picture\":{\"wide\":320,\"high\":180}")
     assert text.contains("\"items\":[{\"name\":\"box\",\"buffers\":[1000],\"instances\":5,\"triangles\":60}]")
     // item names with quotes or backslashes are JSON-escaped
     let w = std.json.Writer.new()

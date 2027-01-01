@@ -8,6 +8,8 @@ import { formatBytesNote, memoryFix, stopScreen } from './memory.js';
 import { LEVELS, Player } from './play.js';
 import { RATE, SoundLog, Sounds, clipSoundEvents, decoded, mixOffline } from './sound.js';
 import { Keeper } from './saves.js';
+import { Drive } from './drive.js';
+import { Panel, Recorder } from './telemetry.js';
 import { Stats, createStatsPanel, formatStatsText, readWeights } from './stats.js';
 import { Words } from './words.js';
 import { Falls, uploadedAnew } from './again.js';
@@ -92,7 +94,7 @@ async function invited(id, keeper, anew) {
   return text;
 }
 
-async function open(level = LEVELS[params.get('level')] ?? 1) {
+async function open(level = LEVELS[params.get('level')] ?? 1, wanted = null) {
   const no = (text) => Object.assign(new Error(text), { kind: 'card' });
   beside = false;
   if (!isSecureContext) throw no('Browsers draw such games only from a safe address: one that begins with https, or 127.0.0.1 on your own computer. Open the game under such an address.');
@@ -104,14 +106,17 @@ async function open(level = LEVELS[params.get('level')] ?? 1) {
   let device;
   if (wantPrices && adapter.features.has('timestamp-query')) {
     try { device = await adapter.requestDevice({ requiredFeatures: ['timestamp-query'] }); } catch { device = await adapter.requestDevice(); }
-  } else device = await adapter.requestDevice();
+  // Only the game says whether it wants telemetry, and it isn't there yet. The feature costs nothing until it is used. Asked only once:
+  // a card that says no has to be heard, or whoever plays reads the wrong reason.
+  } else device = await adapter.requestDevice(!tool && adapter.features.has('timestamp-query') ? { requiredFeatures: ['timestamp-query'] } : undefined);
   const code = await brought('game.wasm', 'game.wasm');
   coming.done.add('game.wasm');
   if (!code) throw Object.assign(new Error('The game itself could not be loaded.'), { kind: 'file' });
   const module = await WebAssembly.compile(code);
   const seed = /^\d+$/.test(params.get('seed') ?? '') ? BigInt(params.get('seed')) : 1n;
   // Named scenes are only open to orc tools (Stage) and orc open; published pages ignore ?scene= even with ?tool.
-  const scene = dev ? (params.get('scene') || null) : null;
+  // `wanted` comes from the telemetry panel, which a game has to ask for.
+  const scene = wanted ?? (dev ? (params.get('scene') || null) : null);
   const anew = () => new Game(module, { seed, level, scene });
   let game = anew();
   // Whoever names a seed or a scene wants that game from its beginning, and the tools want it every time.
@@ -152,7 +157,7 @@ async function open(level = LEVELS[params.get('level')] ?? 1) {
       if (o.live) o.live(screen); else if (rising) o.lost = true; else stop(screen.title, screen.text, screen.link);
     }
   });
-  return Object.assign(o, { game, host, module, level, ref, onCardMemory, keeper, card: { fallback: !!(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter), name: [adapter.info?.vendor, adapter.info?.architecture, adapter.info?.description].filter(Boolean).join(' '), timestamps: device.features.has('timestamp-query') }, letters: own(game.about.font), words: new Words(document.querySelector('#words'), { url: imageUrl, note }) });
+  return Object.assign(o, { game, host, module, level, seed, ref, onCardMemory, keeper, card: { fallback: !!(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter), name: [adapter.info?.vendor, adapter.info?.architecture, adapter.info?.description].filter(Boolean).join(' '), timestamps: device.features.has('timestamp-query') }, letters: own(game.about.font), words: new Words(document.querySelector('#words'), { url: imageUrl, note }) });
 }
 /** What comes over the line before the game begins. Many hosts pack files on the way and then don't say how long they are,
  *  so `orc publish` and `orc open` write the sizes into the page. Without them every file counts the same. */
@@ -242,8 +247,8 @@ async function own(font) {
 
 /** A phone or a tablet without a mouse has most likely no keys either. It says so before the game begins and runs its
  *  battery down. Whoever has a keyboard all the same presses a key, and a tap goes on to look. */
-async function keyboard({ actions, touch, thumbs }) {
-  if (touch || thumbs) return;      // the game says that fingers are enough
+async function keyboard({ actions, touch, thumbs, drive }) {
+  if (touch || thumbs || drive) return;      // the game says that fingers are enough
   const byKeys = actions.some((a) => a.keys.length && !a.keys.some((k) => k.startsWith('Mouse')));
   if (!byKeys || !matchMedia('(any-pointer: coarse)').matches || matchMedia('(any-pointer: fine)').matches) return;
   stopped.hidden = false;
@@ -366,7 +371,7 @@ function measured() {
 
 /** For whoever plays: the game's steps follow the clock here, and only here. `again`: it fell and has begun anew by itself. */
 function live(o, cover, again = false) {
-  const { game, host, module, level, ref, onCardMemory, letters, words, keeper } = o;
+  const { game, host, module, level, seed, ref, onCardMemory, letters, words, keeper } = o;
   const life = new AbortController(), here = () => running && !life.signal.aborted;
   // A game that aims may have buttons among its words, and finds a finger on them by the picture's own measure.
   document.documentElement.classList.toggle('aims', game.about.mouse === 'point' || !!game.about.touch);
@@ -375,7 +380,7 @@ function live(o, cover, again = false) {
   const keys = new Set(), taps = new Set(), { mouse, even, touch, modifiers } = game.about;
   const look = [0, 0], point = [0, 0];
   let wheel = 0;
-  const down = (code) => { keys.add(code); taps.add(code); }, up = (code) => keys.delete(code), none = () => { keys.clear(); taps.clear(); thumbs?.none(); };
+  const down = (code) => { keys.add(code); taps.add(code); }, up = (code) => keys.delete(code), none = () => { keys.clear(); taps.clear(); thumbs?.none(); drive?.none(); };
   listen(window, 'keydown', (e) => {
     if (settings.open || (e.target.id === 'controls' && ['Enter', 'Space'].includes(e.code))) return;
     const known = new Set(settings.actions.flatMap((a) => a.keys));
@@ -483,7 +488,8 @@ function live(o, cover, again = false) {
     back: keeper?.hasBefore() ? () => { keepNow(); if (keeper.look()) return true; if (!keeper.back()) return false; keeper.gone = true; location.reload(); return true; } : null,
   });
   const thumbs = game.about.thumbs ? new Thumbs(game.about, settings, canvas, life.signal, () => measured().free) : null;
-  const remeasure = () => { view = measured(); words.edges = view.edges; thumbs?.resized(); };
+  const drive = game.about.drive ? new Drive(game.about, settings, canvas, life.signal, () => measured().free) : null;
+  const remeasure = () => { view = measured(); words.edges = view.edges; thumbs?.resized(); drive?.resized(); };
   const looks = new ResizeObserver(remeasure);
   looks.observe(canvas);
   looks.observe(safe);
@@ -498,6 +504,7 @@ function live(o, cover, again = false) {
     sign.remove();
     statsPanel?.remove();
     delete window.orcStats;
+    delete window.orcRecording;
     clearTimeout(rest);
     for (const w of workers) w.terminate();
     workers = [];
@@ -601,6 +608,12 @@ function live(o, cover, again = false) {
   const weights = readWeights(document.querySelector('#orc-weights')?.textContent ?? '');
   const stats = new Stats({ level: ref?.level ?? level, weights });
   const statsPanel = params.has('stats') ? createStatsPanel(document, stopped) : null;
+  // How large the picture is drawn before it is spread over the screen. The game may lower it to stay fast. Asked twice a second: it is text to read.
+  let sharp = null, sharpAt = -Infinity;
+  const sharpness = () => {
+    if (!game.i.dead && performance.now() - sharpAt > 500) { sharpAt = performance.now(); sharp = game.drawStats()?.picture ?? null; }
+    return sharp;
+  };
   window.orcStats = () => {
     const alive = here() && !game.i.dead;
     const lv = ref?.level ?? level;
@@ -609,11 +622,34 @@ function live(o, cover, again = false) {
       wasmBytes: game.memory(),
       loadedFiles: game.loadedFiles,
       level: lv,
-      ...(alive && { lights: game.drawStats()?.lights ?? null }),
+      ...(alive && ((seen) => ({ lights: seen?.lights ?? null, sharp: seen?.picture ?? null }))(game.drawStats())),
       ...(alive && !statsPanel && { waitingBytes: game.waits() }),
     });
     return stats.snapshot();
   };
+  // What the game asked for with `telemetry`. It reads, and never changes anything.
+  const recorder = game.about.telemetry ? new Recorder(game.about.telemetry, { saved: !!keeper?.loaded }) : null;
+  let cardMs = null;
+  const panel = recorder ? new Panel(document, recorder, {
+    scenes: game.about.scenes ?? [], scene: game.scene, mark: () => recorder.mark(),
+    start(name) {
+      end();
+      const cover = covered(document.title);
+      open(ref.level, name).then((next) => { if (running) live(next, cover); }).catch(cantStart);
+    },
+    async save() {
+      const text = recorder.file(game, { seed, level: ref.level, scene: game.scene, card: o.card.name, size: [canvas.width, canvas.height], ua: navigator.userAgent });
+      const name = `${game.about.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-recording.json`;
+      // The page around the game may have a better place for it.
+      try { if (typeof window.orcKeep === 'function') { const said = await window.orcKeep(text, name); if (said) return said; } } catch { /* then as without it */ }
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+      Object.assign(a, { href: url, download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return `Saved as ${name}, if this page may download.`;
+    },
+  }, life.signal) : null;
+  if (recorder) window.orcRecording = () => recorder.file(game, { seed, level: ref.level, scene: game.scene, card: o.card.name, size: [canvas.width, canvas.height], ua: navigator.userAgent });
   const measure = (between) => {
     // A pause says nothing about this computer: a hidden page, or one that stood still because the computer slept or the
     // window was dragged.
@@ -638,7 +674,7 @@ function live(o, cover, again = false) {
     if (settings.calm !== calm) game.calm(calm = settings.calm);
     const [width, height] = fit(), stream = game.draw(width, height, between);
     if (!game.lacks() && (canvas.width !== width || canvas.height !== height)) { canvas.width = width; canvas.height = height; }
-    const drawn = host.run(stream);
+    const drawn = (panel?.open && host.runWatched(stream, (ms) => { cardMs = ms; })) || host.run(stream);
     words.show(game.words(), view.width, view.height);
     return drawn;
   };
@@ -663,6 +699,7 @@ function live(o, cover, again = false) {
     owed = 0;
     taps.clear();
     thumbs?.stepped();
+    drive?.stepped();
     look.fill(0);
     wheel = 0;
     paused = true;
@@ -692,7 +729,14 @@ function live(o, cover, again = false) {
           bound.look[1] += thumbs.look()[1];
           thumbs.stepped();
         }
-        game.step({ held, ...bound, wheel });
+        if (drive) {
+          held |= drive.held();
+          bound.point = drive.point();
+          drive.stepped();
+        }
+        const input = { held, ...bound, wheel };
+        game.step(recorder ? recorder.input(input) : input);
+        if (recorder?.due) recorder.numbers(game.numbers());
         sound?.hear(game.heard, game.steps, () => game.camera());
         taps.clear();
         look.fill(0);
@@ -716,8 +760,13 @@ function live(o, cover, again = false) {
       const valid = measure(between);
       const lv = ref?.level ?? level;
       stats.recordFrame({ between, valid, work, stepMs, drawMs, drawn, level: lv });
+      if (recorder) {
+        const mem = host.memory();
+        recorder.frame({ between, work, stepMs, drawMs, card: panel.open ? cardMs : null, high: sharpness()?.high ?? null, triangles: drawn?.triangles, draws: drawn?.draws, memory: mem.textureBytes + mem.screenBytes + mem.bufferBytes, valid });
+        panel.paint(now);
+      }
       if (samplePanel) {
-        stats.updateMemory({ gpu: host.memory(), wasmBytes: game.memory(), waitingBytes: preDrawWaiting, loadedFiles: game.loadedFiles, lights: !game.i.dead ? (game.drawStats()?.lights ?? null) : null, level: lv });
+        stats.updateMemory({ gpu: host.memory(), wasmBytes: game.memory(), waitingBytes: preDrawWaiting, loadedFiles: game.loadedFiles, ...((seen) => ({ lights: seen?.lights ?? null, sharp: seen?.picture ?? null }))(game.i.dead ? null : game.drawStats()), level: lv });
         statsPanel.textContent = formatStatsText(stats.snapshot(), lv);
       }
     } catch (e) { return wrong(e); }
